@@ -3,17 +3,16 @@ import { useParams, Link } from "wouter";
 import { useRealtimeComments } from "@/hooks/use-realtime-feed";
 import { useAuth } from "@/lib/authContext";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import Header from "@/components/layout/Header";
 import PrayerCard from "@/components/features/PrayerCard";
 import PrayerSkeleton from "@/components/features/PrayerSkeleton";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ChevronLeft, Send } from "lucide-react";
 import { useState } from "react";
-import type { PrayerWithMeta, Comment } from "@shared/schema";
+import { getPrayerById, getComments, createComment } from "@/lib/db";
+import type { PrayerWithMeta, Comment } from "@/lib/db";
 
 export default function PrayerDetail() {
   const { id } = useParams<{ id: string }>();
@@ -28,25 +27,15 @@ export default function PrayerDetail() {
   // Real-time comments subscription
   useRealtimeComments(id);
 
-  const params = new URLSearchParams();
-  params.set("sessionId", sessionId);
-  if (user?.id) params.set("userId", user.id);
-
-  const { data: prayer, isLoading } = useQuery<PrayerWithMeta>({
+  const { data: prayer, isLoading } = useQuery<PrayerWithMeta | null>({
     queryKey: ["/api/prayers", id, sessionId, user?.id],
-    queryFn: async () => {
-      const res = await fetch(`/api/prayers/${id}?${params.toString()}`);
-      if (!res.ok) throw new Error("Not found");
-      return res.json();
-    },
+    queryFn: () => getPrayerById(id!, user?.id, sessionId),
+    enabled: !!id,
   });
 
   const { data: comments } = useQuery<Comment[]>({
     queryKey: ["/api/prayers", id, "comments"],
-    queryFn: async () => {
-      const res = await fetch(`/api/prayers/${id}/comments`);
-      return res.json();
-    },
+    queryFn: () => getComments(id!),
     enabled: !!id,
   });
 
@@ -54,13 +43,12 @@ export default function PrayerDetail() {
     mutationFn: async () => {
       if (!commentText.trim()) return;
       const displayName = postAnon ? "Anonymous" : (commentName || user?.displayName || "Anonymous");
-      const res = await apiRequest("POST", `/api/prayers/${id}/comments`, {
-        userId: postAnon ? undefined : user?.id,
+      return createComment({
+        prayerId: id!,
+        userId: postAnon ? null : (user?.id ?? null),
         displayName,
         commentText: commentText.trim(),
       });
-      if (!res.ok) throw new Error("Failed to post comment");
-      return res.json();
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/prayers", id, "comments"] });

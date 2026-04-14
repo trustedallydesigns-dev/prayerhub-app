@@ -1,0 +1,14 @@
+[build]
+  base    = "app"
+  command = "npm install && npm run build"
+  publish = "dist/public"
+
+[build.environment]
+  NODE_VERSION        = "20"
+  VITE_SUPABASE_URL   = "https://baaerzqcokytvmiustxc.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJhYWVyenFjb2t5dHZtaXVzdHhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNDYxNDgsImV4cCI6MjA5MTcyMjE0OH0.9ehN8lGNO77NiE6j6uQ4RJI7lrHBwuHxcAUpNwv_xPk"
+
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200

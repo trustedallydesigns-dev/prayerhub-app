@@ -5,18 +5,12 @@ import PrayerCard from "@/components/features/PrayerCard";
 import PrayerSkeleton from "@/components/features/PrayerSkeleton";
 import PinnedPrayerBanner from "@/components/features/PinnedPrayerBanner";
 import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
-import type { PrayerWithMeta } from "@shared/schema";
+import { getFeed, getDailyStats } from "@/lib/db";
+import type { PrayerWithMeta, DailyStats } from "@/lib/db";
 
 interface FeedData {
   pinned: PrayerWithMeta | null;
   feed: PrayerWithMeta[];
-}
-
-interface DailyStats {
-  nextResetAt: number;
-  todayTotalPrays: number;
-  pinnedTodayCount: number;
-  pinnedPrayerId: string | null;
 }
 
 export default function Feed() {
@@ -25,29 +19,15 @@ export default function Feed() {
   // Real-time WebSocket subscription — invalidates queries on any DB change
   useRealtimeFeed();
 
-  const params = new URLSearchParams();
-  params.set("sessionId", sessionId);
-  if (user?.id) params.set("userId", user.id);
-
   const { data, isLoading, isError } = useQuery<FeedData>({
     queryKey: ["/api/prayers", sessionId, user?.id],
-    queryFn: async () => {
-      const res = await fetch(`/api/prayers?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load prayers");
-      return res.json();
-    },
-    // No polling — Supabase real-time handles live updates
-    // Fallback: refetch every 60s in case WS is unavailable
+    queryFn: () => getFeed(user?.id, sessionId),
     refetchInterval: 60000,
   });
 
   const { data: dailyStats } = useQuery<DailyStats>({
     queryKey: ["/api/daily-stats"],
-    queryFn: async () => {
-      const res = await fetch("/api/daily-stats");
-      if (!res.ok) throw new Error("Failed to load daily stats");
-      return res.json();
-    },
+    queryFn: getDailyStats,
     refetchInterval: 60000,
   });
 

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/authContext";
-import { apiRequest } from "@/lib/queryClient";
+import { signUp, login as dbLogin } from "@/lib/db";
 import { useToast } from "@/hooks/use-toast";
 
 interface AuthModalProps {
@@ -35,12 +35,14 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
     e.preventDefault();
     setLoading(true);
     try {
-      const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/signup";
-      const res = await apiRequest("POST", endpoint, form);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong");
-      login(data.user);
-      toast({ title: mode === "login" ? "Welcome back" : "Account created", description: `Signed in as ${data.user.displayName || data.user.username}` });
+      let user;
+      if (mode === "signup") {
+        user = await signUp({ username: form.username, displayName: form.displayName, email: form.email, password: form.password });
+      } else {
+        user = await dbLogin(form.email, form.password);
+      }
+      login(user);
+      toast({ title: mode === "login" ? "Welcome back" : "Account created", description: `Signed in as ${user.displayName || user.username}` });
       onClose();
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });

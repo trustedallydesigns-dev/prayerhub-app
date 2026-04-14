@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/authContext";
-import { apiRequest } from "@/lib/queryClient";
+import { createPrayer } from "@/lib/db";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -47,18 +47,14 @@ export default function PostPrayerModal({ open, onClose }: Props) {
     setLoading(true);
     try {
       const displayName = form.isAnonymous ? "Anonymous" : (form.postAsName || user?.displayName || "Anonymous");
-      const res = await apiRequest("POST", "/api/prayers", {
-        userId: form.isAnonymous ? undefined : user?.id,
+      await createPrayer({
+        userId: form.isAnonymous ? null : (user?.id ?? null),
         displayName,
         recipientFirstName: form.recipientFirstName.trim(),
         recipientCity: form.recipientCity.trim() || undefined,
         recipientState: form.recipientState.trim() || undefined,
         prayerText: form.prayerText.trim(),
       });
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.error || "Failed to post");
-      }
       await qc.invalidateQueries({ queryKey: ["/api/prayers"] });
       toast({ title: "Prayer posted", description: "Your prayer request has been shared with the community." });
       setForm({ postAsName: user?.displayName || "", recipientFirstName: "", recipientCity: "", recipientState: "", prayerText: "", isAnonymous: false });

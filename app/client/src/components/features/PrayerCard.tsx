@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { apiRequest } from "@/lib/queryClient";
+import { togglePray } from "@/lib/db";
 import { useAuth } from "@/lib/authContext";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { MessageCircle, MapPin, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { PrayerWithMeta } from "@shared/schema";
+import type { PrayerWithMeta } from "@/lib/db";
 
 interface PrayerCardProps {
   prayer: PrayerWithMeta;
@@ -45,15 +45,11 @@ export default function PrayerCard({ prayer, isPinned = false, animationDelay = 
     setTimeout(() => setPulsing(false), 400);
 
     try {
-      const res = await apiRequest("POST", `/api/prayers/${prayer.id}/pray`, {
-        userId: user?.id,
-        sessionId,
-      });
-      const data = await res.json();
-      setLocalCount(data.prayCount);
-      setLocalPrayed(data.prayed);
-      await qc.invalidateQueries({ queryKey: ["/api/prayers"] });
-      await qc.invalidateQueries({ queryKey: ["/api/daily-stats"] });
+      const result = await togglePray(prayer.id, user?.id, sessionId);
+      setLocalCount(result.prayCount);
+      setLocalPrayed(result.prayed);
+      qc.invalidateQueries({ queryKey: ["/api/prayers"] });
+      qc.invalidateQueries({ queryKey: ["/api/daily-stats"] });
     } catch {
       // Revert on error
       setLocalPrayed(prayer.hasPrayed);
