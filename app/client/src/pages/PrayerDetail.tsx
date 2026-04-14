@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
+import { useRealtimeComments } from "@/hooks/use-realtime-feed";
 import { useAuth } from "@/lib/authContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -23,6 +24,9 @@ export default function PrayerDetail() {
   const [commentText, setCommentText] = useState("");
   const [commentName, setCommentName] = useState(user?.displayName || "");
   const [postAnon, setPostAnon] = useState(false);
+
+  // Real-time comments subscription
+  useRealtimeComments(id);
 
   const params = new URLSearchParams();
   params.set("sessionId", sessionId);

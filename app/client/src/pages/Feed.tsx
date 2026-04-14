@@ -4,6 +4,7 @@ import Header from "@/components/layout/Header";
 import PrayerCard from "@/components/features/PrayerCard";
 import PrayerSkeleton from "@/components/features/PrayerSkeleton";
 import PinnedPrayerBanner from "@/components/features/PinnedPrayerBanner";
+import { useRealtimeFeed } from "@/hooks/use-realtime-feed";
 import type { PrayerWithMeta } from "@shared/schema";
 
 interface FeedData {
@@ -21,6 +22,9 @@ interface DailyStats {
 export default function Feed() {
   const { user, sessionId } = useAuth();
 
+  // Real-time WebSocket subscription — invalidates queries on any DB change
+  useRealtimeFeed();
+
   const params = new URLSearchParams();
   params.set("sessionId", sessionId);
   if (user?.id) params.set("userId", user.id);
@@ -32,11 +36,11 @@ export default function Feed() {
       if (!res.ok) throw new Error("Failed to load prayers");
       return res.json();
     },
-    refetchInterval: 30000,
+    // No polling — Supabase real-time handles live updates
+    // Fallback: refetch every 60s in case WS is unavailable
+    refetchInterval: 60000,
   });
 
-  // Daily stats: countdown + pinned pray count. Refreshes every 30s, but
-  // countdown itself ticks every second inside the banner via useCountdown.
   const { data: dailyStats } = useQuery<DailyStats>({
     queryKey: ["/api/daily-stats"],
     queryFn: async () => {
@@ -44,7 +48,7 @@ export default function Feed() {
       if (!res.ok) throw new Error("Failed to load daily stats");
       return res.json();
     },
-    refetchInterval: 30000,
+    refetchInterval: 60000,
   });
 
   return (

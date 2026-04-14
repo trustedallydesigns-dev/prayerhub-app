@@ -1,50 +1,50 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { pgTable, text, integer, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Users table
-export const users = sqliteTable("users", {
+export const users = pgTable("users", {
   id: text("id").primaryKey(),
   username: text("username").unique(),
   displayName: text("display_name"),
   email: text("email").unique(),
   passwordHash: text("password_hash"),
-  isAnonymous: integer("is_anonymous", { mode: "boolean" }).notNull().default(false),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  isAnonymous: boolean("is_anonymous").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // Prayers table
-export const prayers = sqliteTable("prayers", {
+export const prayers = pgTable("prayers", {
   id: text("id").primaryKey(),
   userId: text("user_id"),
-  displayName: text("display_name").notNull(), // poster name or "Anonymous"
+  displayName: text("display_name").notNull(),
   recipientFirstName: text("recipient_first_name").notNull(),
   recipientCity: text("recipient_city"),
   recipientState: text("recipient_state"),
   prayerText: text("prayer_text").notNull(),
   prayCount: integer("pray_count").notNull().default(0),
-  isPinnedToday: integer("is_pinned_today", { mode: "boolean" }).notNull().default(false),
-  notifiedPinnedAt: integer("notified_pinned_at", { mode: "timestamp" }),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  isPinnedToday: boolean("is_pinned_today").notNull().default(false),
+  notifiedPinnedAt: timestamp("notified_pinned_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// Pray actions (who prayed for what)
-export const prayActions = sqliteTable("pray_actions", {
+// Pray actions
+export const prayActions = pgTable("pray_actions", {
   id: text("id").primaryKey(),
   prayerId: text("prayer_id").notNull(),
-  userId: text("user_id"), // null for anonymous
-  sessionId: text("session_id"), // for anonymous dedup
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  userId: text("user_id"),
+  sessionId: text("session_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // Comments
-export const comments = sqliteTable("comments", {
+export const comments = pgTable("comments", {
   id: text("id").primaryKey(),
   prayerId: text("prayer_id").notNull(),
   userId: text("user_id"),
   displayName: text("display_name").notNull(),
   commentText: text("comment_text").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // Insert schemas
@@ -65,7 +65,7 @@ export type Prayer = typeof prayers.$inferSelect;
 export type PrayAction = typeof prayActions.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 
-// Extended prayer type with comment count
+// Extended prayer type with comment count and pray state
 export type PrayerWithMeta = Prayer & {
   commentCount: number;
   hasPrayed: boolean;
