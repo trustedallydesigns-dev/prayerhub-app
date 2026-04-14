@@ -3,6 +3,14 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 
+// Prevent unhandled promise rejections from killing the process
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("[PrayerHub] Unhandled rejection at:", promise, "reason:", reason);
+});
+process.on("uncaughtException", (err) => {
+  console.error("[PrayerHub] Uncaught exception:", err);
+});
+
 const app = express();
 const httpServer = createServer(app);
 

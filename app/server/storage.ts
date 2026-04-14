@@ -214,8 +214,8 @@ export const storage: IStorage = {
       .limit(1);
     const previouslyPinned = pinnedRows?.[0] ? mapPrayer(pinnedRows[0]) : null;
 
-    // Reset all pinned flags
-    await supabase.from("prayers").update({ is_pinned_today: false }).neq("id", "00000000-0000-0000-0000-000000000000");
+    // Reset all pinned flags (update every row by filtering on is_pinned_today = true)
+    await supabase.from("prayers").update({ is_pinned_today: false }).eq("is_pinned_today", true);
 
     // Find today's leader by pray_actions since midnight EST
     // Use RPC or raw approach: count pray_actions grouped by prayer_id
