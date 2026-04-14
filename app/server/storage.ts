@@ -5,7 +5,10 @@ import { users, prayers, prayActions, comments } from "@shared/schema";
 import type { User, Prayer, PrayAction, Comment, PrayerWithMeta } from "@shared/schema";
 import { randomUUID } from "crypto";
 
-const sqlite = new Database("prayerhub.db");
+// DB_PATH env var lets Railway volume mount persist the database.
+// Defaults to local file for development.
+const DB_PATH = process.env.DB_PATH || "prayerhub.db";
+const sqlite = new Database(DB_PATH);
 export const db = drizzle(sqlite);
 
 // Create tables
