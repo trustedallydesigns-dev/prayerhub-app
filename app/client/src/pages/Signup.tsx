@@ -6,9 +6,10 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowRight, UserCheck, Ghost, Eye, EyeOff, Check } from "lucide-react";
+import { ArrowRight, UserCheck, Ghost, Eye, EyeOff, Check, HandHeart, Users, Bell, Sparkles } from "lucide-react";
+import PostPrayerModal from "@/components/features/PostPrayerModal";
 
-type Step = "choose" | "account" | "login";
+type Step = "choose" | "account" | "login" | "welcome";
 
 export default function Signup() {
   const [, navigate] = useLocation();
@@ -22,7 +23,8 @@ export default function Signup() {
   const [step, setStep] = useState<Step>("choose");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [done, setDone] = useState(false);
+  const [showPostModal, setShowPostModal] = useState(false);
+  const [newUserName, setNewUserName] = useState("");
 
   const [form, setForm] = useState({
     displayName: "",
@@ -73,9 +75,9 @@ export default function Signup() {
         password: form.password,
       });
       login(user);
-      setDone(true);
+      setNewUserName(form.displayName.trim().split(" ")[0]);
+      setStep("welcome");
       toast({ title: "Welcome to PrayerHub", description: "Your account is ready. Let's pray together." });
-      setTimeout(() => navigate(nextPath), 1200);
     } catch (err: any) {
       toast({ title: "Couldn't create account", description: err.message, variant: "destructive" });
     } finally {
@@ -94,9 +96,8 @@ export default function Signup() {
     try {
       const user = await dbLogin(form.email.trim().toLowerCase(), form.password);
       login(user);
-      setDone(true);
       toast({ title: "Welcome back", description: `Signed in as ${user.displayName || user.username}` });
-      setTimeout(() => navigate(nextPath), 1000);
+      navigate(nextPath);
     } catch (err: any) {
       toast({ title: "Sign in failed", description: err.message, variant: "destructive" });
     } finally {
@@ -138,7 +139,7 @@ export default function Signup() {
             Prayer<span className="text-blue-400">Hub</span>
           </span>
         </button>
-        {step !== "choose" && (
+        {step !== "choose" && step !== "welcome" && (
           <button
             onClick={() => { setStep("choose"); setErrors({}); }}
             className="text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -151,21 +152,78 @@ export default function Signup() {
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
 
-          {/* SUCCESS STATE */}
-          {done && (
-            <div className="flex flex-col items-center gap-4 text-center fade-in-up">
-              <div className="w-16 h-16 rounded-full bg-green-500/15 border border-green-500/30 flex items-center justify-center">
-                <Check className="w-8 h-8 text-green-400" />
+          {/* WELCOME SCREEN */}
+          {step === "welcome" && (
+            <div className="flex flex-col items-center gap-6 text-center fade-in-up">
+              {/* Icon */}
+              <div className="w-20 h-20 rounded-full bg-blue-500/15 border border-blue-500/30 flex items-center justify-center">
+                <HandHeart className="w-10 h-10 text-blue-400" />
               </div>
-              <h1 className="text-2xl font-bold" style={{ fontFamily: "'Clash Display', sans-serif" }}>
-                You're in
-              </h1>
-              <p className="text-muted-foreground text-sm">Taking you to PrayerHub...</p>
+
+              {/* Heading */}
+              <div className="flex flex-col gap-2">
+                <h1 className="text-3xl font-bold" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+                  Welcome{newUserName ? `, ${newUserName}` : ""}
+                </h1>
+                <p className="text-muted-foreground text-sm leading-relaxed max-w-xs mx-auto">
+                  Your account is set up. Now let the community stand with you — share your first prayer request and let faith move.
+                </p>
+              </div>
+
+              {/* What to expect cards */}
+              <div className="w-full flex flex-col gap-2.5 text-left mt-1">
+                <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center shrink-0 mt-0.5">
+                    <Users className="w-4 h-4 text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold mb-0.5" style={{ fontFamily: "'Clash Display', sans-serif" }}>Real people, real prayer</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">Every request you share reaches the full PrayerHub community. They pray. You see the count go up in real time.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center shrink-0 mt-0.5">
+                    <Bell className="w-4 h-4 text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold mb-0.5" style={{ fontFamily: "'Clash Display', sans-serif" }}>Daily pinned prayer</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">The most prayed-for request gets pinned at the top of the feed each day. Yours could be next.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center shrink-0 mt-0.5">
+                    <Sparkles className="w-4 h-4 text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold mb-0.5" style={{ fontFamily: "'Clash Display', sans-serif" }}>Your history, always here</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">Every prayer you post is saved to your profile. Come back to see prayers answered over time.</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* CTA buttons */}
+              <div className="w-full flex flex-col gap-3 mt-1">
+                <Button
+                  onClick={() => setShowPostModal(true)}
+                  className="bg-blue-600 hover:bg-blue-500 text-white font-semibold w-full py-5 text-base"
+                >
+                  <HandHeart className="w-4 h-4 mr-2" />
+                  Post My First Prayer
+                </Button>
+                <button
+                  onClick={() => navigate(nextPath)}
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors py-1"
+                >
+                  I'll explore first
+                </button>
+              </div>
             </div>
           )}
 
           {/* STEP 1: CHOOSE */}
-          {!done && step === "choose" && (
+          {step === "choose" && (
             <div className="flex flex-col gap-5 fade-in-up">
               <div className="text-center mb-1">
                 <h1 className="text-2xl font-bold mb-2" style={{ fontFamily: "'Clash Display', sans-serif" }}>
@@ -252,7 +310,7 @@ export default function Signup() {
           )}
 
           {/* STEP 2: CREATE ACCOUNT */}
-          {!done && step === "account" && (
+          {step === "account" && (
             <div className="fade-in-up">
               <div className="text-center mb-7">
                 <h1 className="text-2xl font-bold mb-1.5" style={{ fontFamily: "'Clash Display', sans-serif" }}>
@@ -405,7 +463,7 @@ export default function Signup() {
           )}
 
           {/* STEP 3: LOGIN */}
-          {!done && step === "login" && (
+          {step === "login" && (
             <div className="fade-in-up">
               <div className="text-center mb-7">
                 <h1 className="text-2xl font-bold mb-1.5" style={{ fontFamily: "'Clash Display', sans-serif" }}>
@@ -484,6 +542,15 @@ export default function Signup() {
 
         </div>
       </main>
+
+      {/* Post Prayer Modal — triggered from welcome screen */}
+      <PostPrayerModal
+        open={showPostModal}
+        onClose={() => {
+          setShowPostModal(false);
+          navigate(nextPath);
+        }}
+      />
     </div>
   );
 }
